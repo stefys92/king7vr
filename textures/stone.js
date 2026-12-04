@@ -1,0 +1,11 @@
+import * as T from 'three';
+export function stoneTexture(kind='wall', size=512){
+let seed=kind.split('').reduce((a,c)=>a+c.charCodeAt(0),123);const r=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');const im=g.createImageData(size,size);
+const grids=[8,24,64,128].map(n=>({n,a:Float32Array.from({length:n*n},r)}));function noise(x,y,o){let {n,a}=o;let u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v),f=u-i,h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);const p=(i,j)=>a[(j%n)*n+i%n];return (p(i,j)*(1-f)+p(i+1,j)*f)*(1-h)+(p(i,j+1)*(1-f)+p(i+1,j+1)*f)*h}
+for(let y=0;y<size;y++)for(let x=0;x<size;x++){let v=90+65*(noise(x,y,grids[0])-.5)+38*(noise(x,y,grids[1])-.5)+24*(noise(x,y,grids[2])-.5)+14*(noise(x,y,grids[3])-.5)+12*(r()-.5);let i=(y*size+x)*4;im.data[i]=v;im.data[i+1]=v+5;im.data[i+2]=v+8;im.data[i+3]=255}g.putImageData(im,0,0);
+for(let i=0;i<75;i++){let x=r()*size,y=r()*size;g.strokeStyle='rgba(12,19,23,.32)';g.lineWidth=.5+r()*1.7;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){x+=r()*35-17;y+=r()*26-13;g.lineTo(x,y)}g.stroke()}
+if(kind==='column'){for(let x=0;x<size;x+=size/12){let grad=g.createLinearGradient(x,0,x+size/12,0);grad.addColorStop(0,'rgba(8,12,16,.48)');grad.addColorStop(.24,'rgba(8,12,16,0)');grad.addColorStop(.75,'rgba(220,230,235,.08)');grad.addColorStop(1,'rgba(8,12,16,.48)');g.fillStyle=grad;g.fillRect(x,0,size/12,size)}}
+if(kind==='altar'||kind==='glyph'){const paths=[[[.15,.2],[.85,.2],[.85,.8],[.15,.8],[.15,.2]],[[.24,.32],[.55,.32],[.55,.44],[.36,.44],[.36,.66],[.72,.66],[.72,.36]],[[.22,.7],[.22,.55],[.29,.55]]];for(const p of paths){for(const [off,color,w] of [[2,'rgba(180,195,205,.45)',7],[0,'rgba(12,20,25,.75)',5]]){g.strokeStyle=color;g.lineWidth=w;g.lineJoin='miter';g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x*size,y*size+off):g.moveTo(x*size,y*size+off));g.stroke()}}}
+const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+export function carvedMaterial(kind,color=0xc4cbd0){let t=stoneTexture(kind);return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:kind==='floor'?.075:.045,color,roughness:kind==='floor'?.68:.88})}
