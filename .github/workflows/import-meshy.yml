@@ -14,13 +14,13 @@ jobs:
       - name: Fetch GLB models
         run: |
           mkdir -p models
-          curl --fail --location --silent --show-error --retry 3 'https://assets.meshy.ai/2584b456-6233-4abf-9192-960ef49cf03e/tasks/01a2148f-b8ce-7490-b328-1a4e99fb3c15/output/model.glb?Expires=1796515200&Signature=c4UOK58qB2KaFAo4uC629VOpzKI41VmBcboqnz1UmREkiyjioGZxUWDRi0-d8c4WnlpsgF78qVuuQ7DdQGRPvki6L0ppFLf6-7aDgJusgBZNhI5-r4QW1fyYn9arLGzPZcLOYzZbPW215uFWdmrS-l65ItjjLYkRQNnutkWHAIXAst19T8ie6vERc24fT72RJjYhfZNfVy79iC41267S-pXWZA9Z5Rokgk2apkDntE08bECMRbDwL28VNMayJWezpi4tZVGOeibAbAdXkEm0de1tJr-x9fzsGBecCHQE9sTLAL7tBtpfR5vKJ37URCM4nNAjhm05n3ytk3KTpVscoQ__&Key-Pair-Id=K1VGYTHIYLM9UM' -o models/altar.glb
-          curl --fail --location --silent --show-error --retry 3 'https://assets.meshy.ai/2584b456-6233-4abf-9192-960ef49cf03e/tasks/01a21739-c139-70ad-b507-e65dd3b7d32d/output/model.glb?Expires=1796515200&Signature=VZWRyiWqzYKrVzhuuSrB7hQzSXokTlGxUp1no2whFPY-~R9O37CZt0mM9Wlwul9So4aIxbYWehXywpB5XEVNNMDdK4Wa9i5iDuQxHcnsFogsZ6n6BbnH6WZOCjpDxnuxXRq8ppA~ss0QmEv4uR1HwM6A16ItKtZqBEXCmlPh9jsvuzg8-rwhtsmRba6XetiTuyA2rjAhFZYe0vwLvxjHMxHgqQtCsUzPLQc0DDRiHSIXZ03UWg3DIwMqd-mWqo5xumJ3QI8n-Xn0pnwhQUVvm5~L4dKU0cLknDA88UKwJk4KAo1dZKs4ADUaQGkXONliyZY6CWYxEid2s2Nqr6F8Xw__&Key-Pair-Id=K1VGYTHIYLM9UM' -o models/sun.glb
-          python3 -c "from pathlib import Path; assert all(p.read_bytes()[:4]==b'glTF' and p.stat().st_size<95*1024*1024 for p in [Path('models/altar.glb'),Path('models/sun.glb')])"
+          curl --fail --location --silent --show-error --retry 3 'https://assets.meshy.ai/2584b456-6233-4abf-9192-960ef49cf03e/tasks/01a241ed-b6b1-726c-9b7f-5f026ee27e0f/output/model.glb?Expires=1796515200&Signature=k7Vof7QbE7Wsoa1ucbjpDjFFVP6UF~C12Qgvu45TKkxd0crBwn9ZWTlxFtK7J1kuXQDiK~fI0tUasGvfDcT2euNLcL7hxWW8NYdJYSkGCU1AheNFojNh5w5uh-aHX5SxC0zrj89qN1nVnRGgQ~ATbNmSQTekvzWozuyR1hED1SH9VYhVJMxomaLvDhgeZvl6lgaCcgJjJ02SzKu~Tws0X7ygyJWO0K0B~unS5JUOrzTBgfaseiWQVWccHHGRXGCRwI~uAgqTSo4EHaNvru5RHanYduELskhHuplXD-fei5BKiSk7EUulLKSAC3rr4Gd~vYZhdAkLJ6pfxjm3vq6tqw__&Key-Pair-Id=K1VGYTHIYLM9UM' -o models/column.glb
+          curl --fail --location --silent --show-error --retry 3 'https://assets.meshy.ai/2584b456-6233-4abf-9192-960ef49cf03e/tasks/01a241ed-d15b-71de-bf13-aeb688efbcf9/output/model.glb?Expires=1796515200&Signature=VmxJAvpgJ7QhpccgfNU20I~6qvihNOeB6AvAOzo~E~beyZPIGt-Tj4IhyJyQRenR0sABmY1I9UbqmwFvYrJhFagQ48pDsHtOzv2XLMJAyWugwmSqR~v4BY1J7Jdk0JD~PAh-H9PWf-ERwV7oRw-9BJk8l7sJm~Dy71ksk9OAkiWJGjowB1EPo-HTwt7fLIEPeMzs4DA5ci1KHIoU8ssoFGW6RDeM3L17gM0G8XcruQy1wfIhdRs1-1X-zIz4aXGDljtcMld0Ugriz~fAVv9h0~hM1YsKioY1Y8qifpcjLn7MxUkndbpIfa98TEnBq2uBNgB3eL6~g52YAENsk0li1g__&Key-Pair-Id=K1VGYTHIYLM9UM' -o models/idol.glb
+          python3 -c "from pathlib import Path; assert all(p.read_bytes()[:4]==b'glTF' and p.stat().st_size<95*1024*1024 for p in [Path('models/column.glb'),Path('models/idol.glb')])"
       - name: Commit models
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add models/altar.glb models/sun.glb
-          git diff --cached --quiet || git commit -m "Import original Meshy altar and sun"
+          git add models/column.glb models/idol.glb
+          git diff --cached --quiet || git commit -m "Import Meshy temple columns and guardian idol"
           git push
