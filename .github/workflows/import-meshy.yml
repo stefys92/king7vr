@@ -1,0 +1,26 @@
+name: Import selected Meshy assets
+on:
+  push:
+    paths:
+      - '.github/workflows/import-meshy.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch GLB models
+        run: |
+          mkdir -p models
+          curl --fail --location --silent --show-error --retry 3 'https://assets.meshy.ai/2584b456-6233-4abf-9192-960ef49cf03e/tasks/01a2148f-b8ce-7490-b328-1a4e99fb3c15/output/model.glb?Expires=1796515200&Signature=c4UOK58qB2KaFAo4uC629VOpzKI41VmBcboqnz1UmREkiyjioGZxUWDRi0-d8c4WnlpsgF78qVuuQ7DdQGRPvki6L0ppFLf6-7aDgJusgBZNhI5-r4QW1fyYn9arLGzPZcLOYzZbPW215uFWdmrS-l65ItjjLYkRQNnutkWHAIXAst19T8ie6vERc24fT72RJjYhfZNfVy79iC41267S-pXWZA9Z5Rokgk2apkDntE08bECMRbDwL28VNMayJWezpi4tZVGOeibAbAdXkEm0de1tJr-x9fzsGBecCHQE9sTLAL7tBtpfR5vKJ37URCM4nNAjhm05n3ytk3KTpVscoQ__&Key-Pair-Id=K1VGYTHIYLM9UM' -o models/altar.glb
+          curl --fail --location --silent --show-error --retry 3 'https://assets.meshy.ai/2584b456-6233-4abf-9192-960ef49cf03e/tasks/01a21739-c139-70ad-b507-e65dd3b7d32d/output/model.glb?Expires=1796515200&Signature=VZWRyiWqzYKrVzhuuSrB7hQzSXokTlGxUp1no2whFPY-~R9O37CZt0mM9Wlwul9So4aIxbYWehXywpB5XEVNNMDdK4Wa9i5iDuQxHcnsFogsZ6n6BbnH6WZOCjpDxnuxXRq8ppA~ss0QmEv4uR1HwM6A16ItKtZqBEXCmlPh9jsvuzg8-rwhtsmRba6XetiTuyA2rjAhFZYe0vwLvxjHMxHgqQtCsUzPLQc0DDRiHSIXZ03UWg3DIwMqd-mWqo5xumJ3QI8n-Xn0pnwhQUVvm5~L4dKU0cLknDA88UKwJk4KAo1dZKs4ADUaQGkXONliyZY6CWYxEid2s2Nqr6F8Xw__&Key-Pair-Id=K1VGYTHIYLM9UM' -o models/sun.glb
+          python3 -c "from pathlib import Path; assert all(p.read_bytes()[:4]==b'glTF' and p.stat().st_size<95*1024*1024 for p in [Path('models/altar.glb'),Path('models/sun.glb')])"
+      - name: Commit models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/altar.glb models/sun.glb
+          git diff --cached --quiet || git commit -m "Import original Meshy altar and sun"
+          git push
