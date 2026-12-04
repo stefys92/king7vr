@@ -1,0 +1,21 @@
+name: Prepare temple assets
+on:
+  push:
+    paths:
+      - '.github/workflows/prepare-temple.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install pillow numpy
+      - run: python3 tools/prepare_scene_assets.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add textures/column_*.webp models/*_web.glb
+          git diff --cached --quiet || git commit -m "Save dedicated column maps and optimized original models"
+          git push
