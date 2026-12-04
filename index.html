@@ -25,7 +25,7 @@ function mappedStone(prefix,repeat=false){
     aoMap:mapFile(prefix+'_ao',false,repeat,1),aoMapIntensity:.85,
     color:0xffffff,roughness:1,metalness:0,normalScale:new T.Vector2(.88,.88)});
 }
-const wallPBR=mappedStone('wall',true),panelPBR=mappedStone('panel',false);
+const wallPBR=mappedStone('wall',true),panelPBR=mappedStone('panel',false),columnPBR=mappedStone('column',true);columnPBR.normalScale.set(1.25,1.25);
 const floorPBR=wallPBR.clone();floorPBR.normalScale.set(.66,.66);floorPBR.roughness=.83;floorPBR.color.setHex(0xb4bdc4);
 function worldUV(geo,cx,cy,cz,tile=3.2){
   const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv;
@@ -76,26 +76,42 @@ const flame=new T.Mesh(new T.ConeGeometry(.12,.45,8),new T.MeshBasicMaterial({co
 const door=box(0,2,-16,3.8,4,.34,mats[2],true);const doorCollider=blocks[blocks.length-1];let found=false,opening=false;const msg=document.querySelector('#msg');function use(){const p=rig.position;if(!found&&Math.hypot(p.x-altarX,p.z-altarZ)<2.8){found=true;idol.visible=false;opening=true;msg.textContent='Altare attivato — il passaggio si apre.';blocks.splice(blocks.indexOf(doorCollider),1)}else if(found&&p.z< -17){msg.textContent='Hai raggiunto la camera segreta!'}else{msg.textContent=found?'Prosegui nel corridoio centrale.':'Avvicinati all’altare e premi USA / E.'}}
 
 
-const gltfLoader=new GLTFLoader();
+const gltfLoader=new GLTFLoader();const assetCache=new Map();function loadGLB(file){if(!assetCache.has(file))assetCache.set(file,gltfLoader.loadAsync(file));return assetCache.get(file)}
 function importAsset(file, target, rotation, dimensions, fallback, floorAligned=true, parent=null){
-  gltfLoader.load(file,({scene:obj})=>{
+  loadGLB(file).then(({scene:source})=>{const obj=source.clone(true);
     const holder=new T.Group();holder.add(obj);obj.rotation.y=rotation;obj.updateMatrixWorld(true);
     let b=new T.Box3().setFromObject(obj),size=b.getSize(new T.Vector3());if(!size.x||!size.y||!size.z)return;
     
     // rotation and scale may change world-axis extents, so fit using parent axes instead.
     obj.scale.set(1,1,1);holder.updateMatrixWorld(true);b.setFromObject(obj);size=b.getSize(new T.Vector3());
     holder.scale.set(dimensions[0]/size.x,dimensions[1]/size.y,dimensions[2]/size.z);
-    // Keep relief and sculpted texture details, remove excessive baked blue.
-    obj.traverse(n=>{if(!n.isMesh)return;for(const m of (Array.isArray(n.material)?n.material:[n.material])){if(!m)continue;m.roughness=.92;m.metalness=0;if(file.includes('altar')||file.includes('sun')||file.includes('column')){m.color?.setRGB(.83,.83,.83);if(m.map?.image){try{const im=m.map.image, cv=document.createElement('canvas');cv.width=Math.min(2048,im.width);cv.height=Math.min(2048,im.height);const cx=cv.getContext('2d');cx.drawImage(im,0,0,cv.width,cv.height);const pix=cx.getImageData(0,0,cv.width,cv.height);for(let i=0;i<pix.data.length;i+=4){const r=pix.data[i],g=pix.data[i+1],b=pix.data[i+2];if(file.includes('sun')&&r>g*1.1&&g>b*1.15)continue;const l=.2126*r+.7152*g+.0722*b;pix.data[i]=.18*r+.82*l;pix.data[i+1]=.18*g+.82*l;pix.data[i+2]=.18*b+.82*l;}cx.putImageData(pix,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=4;m.map=t}catch(e){console.warn('Texture neutralization',e)}}}m.needsUpdate=true}});
-
+    // Preserve the original altar and sun's geometry and texture. Only columns receive the new dedicated material.
+    if(file.includes('column')){
+      holder.updateMatrixWorld(true);
+      const bounds=new T.Box3().setFromObject(holder),center=bounds.getCenter(new T.Vector3()),extent=bounds.getSize(new T.Vector3());
+      obj.traverse(n=>{
+        if(!n.isMesh)return;
+        const g=n.geometry.index?n.geometry.toNonIndexed():n.geometry.clone(),p=g.attributes.position;
+        const uv=new Float32Array(p.count*2),v=new T.Vector3();
+        for(let i=0;i<p.count;i++){
+          v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);
+          uv[i*2]=Math.atan2(v.z-center.z,v.x-center.x)/(2*Math.PI)+.5;
+          uv[i*2+1]=(v.y-bounds.min.y)/extent.y;
+        }
+        // Keep triangles crossing the cylindrical seam continuous.
+        for(let i=0;i+2<p.count;i+=3){const a=uv[i*2],b=uv[(i+1)*2],c=uv[(i+2)*2];if(Math.max(a,b,c)-Math.min(a,b,c)>.5){for(let j=i;j<i+3;j++)if(uv[j*2]<.5)uv[j*2]+=1}}
+        g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('uv1',g.attributes.uv.clone());
+        n.geometry=g;n.material=columnPBR;
+      });
+    }
     holder.updateMatrixWorld(true);b.setFromObject(holder);let c=b.getCenter(new T.Vector3());
     holder.position.set(target[0]-c.x,target[1]-(floorAligned?b.min.y:c.y),target[2]-c.z);
     scene.add(holder);if(parent)parent.attach(holder);if(fallback)fallback.visible=false;
-  },undefined,e=>console.warn('Asset not yet available:',file));
+  }).catch(e=>{console.error('Asset load failed:',file,e);if(file.includes('altar')){idol.visible=true;document.querySelector('#msg').textContent='Errore caricamento altare originale — ricarica la pagina.'}});
 }
-importAsset('./models/altar.glb',[altarX,0,altarZ],0,[3.25,1.62,1.90],altarFallback);
-importAsset('./models/sun.glb',[5.66,3.78,1.05],-Math.PI/2,[.22,1.50,1.30],sun,false);
-for(const c of columnFallbacks)importAsset('./models/column.glb',[c.x,0,c.z],0,[1.55,5.2,1.55],c.group);
+importAsset('./models/altar_web.glb',[altarX,0,altarZ],0,[3.25,1.62,1.90],altarFallback);
+importAsset('./models/sun_web.glb',[5.66,3.78,1.05],-Math.PI/2,[.22,1.50,1.30],sun,false);
+for(const c of columnFallbacks)importAsset('./models/column_web.glb',[c.x,0,c.z],0,[1.55,5.2,1.55],c.group);
 // The original Meshy altar includes its own carved figure. Do not stack another idol on it.
 idol.visible=false;
 
